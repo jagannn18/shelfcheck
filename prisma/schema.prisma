@@ -1,0 +1,119 @@
+// ShelfCheck data model.
+//
+// The unit a shopper searches for is a Generic (salt + strength + form), because
+// two different brand names with the same composition solve the same problem.
+// Stock is reported against a Brand at a Store, because that is what sits on a shelf.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ReportStatus {
+  IN_STOCK
+  OUT_OF_STOCK
+}
+
+enum ReportSource {
+  SHOPPER // someone who walked in and looked
+  STAFF // a verified person working at the store
+  STORE_FEED // pushed from the store's own billing or inventory system
+}
+
+// Schedules under India's Drugs and Cosmetics Rules. H, H1 and X require a
+// valid prescription. ShelfCheck only ever displays availability for these;
+// see docs/privacy-and-compliance.md before adding ordering of any kind.
+enum ScheduleClass {
+  OTC
+  H
+  H1
+  X
+}
+
+model Generic {
+  id            String        @id @default(cuid())
+  /// Salt name, e.g. "Paracetamol"
+  name          String
+  /// Human label for the strength, e.g. "650 mg"
+  strengthLabel String
+  /// Dosage form, e.g. "Tablet"
+  form          String
+  scheduleClass ScheduleClass @default(OTC)
+  /// Lowercased haystack of salt, strength, form and brand names, for substring search.
+  searchText    String
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  brands Brand[]
+
+  @@unique([name, strengthLabel, form])
+  @@index([searchText])
+}
+
+model Brand {
+  id           String  @id @default(cuid())
+  name         String
+  manufacturer String?
+  genericId    String
+
+  generic Generic       @relation(fields: [genericId], references: [id], onDelete: Cascade)
+  reports StockReport[]
+
+  @@unique([genericId, name])
+  @@index([genericId])
+}
+
+model Store {
+  id          String  @id @default(cuid())
+  name        String
+  addressLine String
+  area        String
+  city        String
+  pincode     String
+  lat         Float
+  lng         Float
+  phone       String
+  /// State drug licence number, recorded once a store is onboarded.
+  licence     String?
+  /// True once the licence has been checked by a human.
+  isVerified  Boolean @default(false)
+  isActive    Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  reports StockReport[]
+
+  @@index([lat, lng])
+  @@index([city, isActive])
+}
+
+model StockReport {
+  id      String       @id @default(cuid())
+  storeId String
+  brandId String
+  status  ReportStatus
+  source  ReportSource @default(SHOPPER)
+
+  /// Salted SHA-256 of IP + user agent. Never a raw IP, never an account id.
+  /// Used only to rate limit reporting. See docs/privacy-and-compliance.md.
+  reporterHash String
+
+  createdAt DateTime @default(now())
+  /// createdAt + FRESH_WINDOW_MINUTES. Stored so expired rows can be swept cheaply.
+  expiresAt DateTime
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  brand Brand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  // Reading current stock for a store and brand, newest first.
+  @@index([storeId, brandId, createdAt])
+  // Enforcing the per-person cooldown.
+  @@index([reporterHash, storeId, brandId, createdAt])
+  // Sweeping expired reports.
+  @@index([expiresAt])
+}

@@ -1,0 +1,22 @@
+node_modules/
+.next/
+out/
+build/
+dist/
+
+.env
+.env.local
+.env.*.local
+
+*.tsbuildinfo
+# next-env.d.ts is committed on purpose: it is what makes `npm run typecheck`
+# work on a clean clone, before any build has generated it.
+
+.DS_Store
+*.log
+npm-debug.log*
+coverage/
+.vercel
+.idea/
+.vscode/*
+!.vscode/extensions.json

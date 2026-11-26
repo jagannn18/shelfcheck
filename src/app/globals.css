@@ -1,0 +1,539 @@
+/*
+  ShelfCheck visual language.
+
+  The subject is a neighbourhood medical store, so the page is built from two
+  physical ideas: a shelf edge under each pharmacy, and a price tag carrying the
+  stock status. Colour is pharmacy-counter green with a green-cross accent;
+  brick red is reserved for "out of stock" and turmeric for disagreement.
+
+  Plain CSS rather than a utility framework: the tag shape and shelf rules are
+  specific enough that classes would be longer than the CSS, and it keeps the
+  build free of a styling toolchain.
+*/
+
+:root {
+  --counter: #eaf0ed;
+  --surface: #fbfcfa;
+  --ink: #13302a;
+  --green: #17784a;
+  --brick: #a23b2a;
+  --turmeric: #e9b949;
+  --slate: #5c6d67;
+
+  --display: Charter, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --text: "Avenir Next", "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--counter);
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--counter);
+  font: 400 1.0625rem/1.5 var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.page {
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 6rem;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 2.75rem;
+}
+
+.wordmark {
+  font: 700 1.4rem/1 var(--display);
+  letter-spacing: -0.01em;
+}
+
+.note {
+  font-size: 0.875rem;
+  color: var(--slate);
+}
+
+.hero h1 {
+  margin: 0 0 1rem;
+  max-width: 15ch;
+  font: 700 clamp(2.2rem, 1.5rem + 3vw, 3.3rem) /1.04 var(--display);
+  letter-spacing: -0.015em;
+}
+
+.lede {
+  margin: 0 0 1.75rem;
+  max-width: 34ch;
+}
+
+/* Search ------------------------------------------------------------------ */
+
+.search {
+  position: relative;
+  margin: 0 0 1rem;
+}
+
+.search label {
+  display: block;
+  margin: 0 0 0.45rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.search input {
+  min-width: 0;
+  padding: 0.75rem 0.9rem;
+  font-size: 1.125rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+
+.search input::placeholder {
+  color: var(--slate);
+  opacity: 1;
+}
+
+.search-row button {
+  padding: 0 1.1rem;
+  font-weight: 600;
+  color: var(--counter);
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.suggest {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+}
+
+.suggest button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 0.6rem 0.9rem;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggest button:hover {
+  background: var(--counter);
+}
+
+.suggest small {
+  font-size: 0.875rem;
+  color: var(--slate);
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pick {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ink);
+  background: transparent;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.pick:hover {
+  color: var(--counter);
+  background: var(--ink);
+}
+
+/* Results ----------------------------------------------------------------- */
+
+.results {
+  margin-top: 2.75rem;
+}
+
+.results h2 {
+  margin: 0 0 0.6rem;
+  font: 700 clamp(1.8rem, 1.4rem + 1.6vw, 2.4rem) /1.08 var(--display);
+  letter-spacing: -0.01em;
+}
+
+.product-note {
+  margin: 0 0 1.4rem;
+  max-width: 40ch;
+}
+
+.rx {
+  margin: 0 0 1.4rem;
+  padding: 0.8rem 0.95rem;
+  max-width: 44ch;
+  font-size: 0.9375rem;
+  background: var(--surface);
+  border-left: 4px solid var(--turmeric);
+}
+
+.empty,
+.status-line {
+  margin: 0;
+  max-width: 38ch;
+  color: var(--slate);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 0 0 0.9rem;
+}
+
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+
+.seg button {
+  margin-left: -2px;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: transparent;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.seg button:first-child {
+  margin-left: 0;
+  border-radius: 4px 0 0 4px;
+}
+
+.seg button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.seg button[aria-pressed="true"] {
+  color: var(--counter);
+  background: var(--ink);
+}
+
+.count {
+  margin: 0 0 1.5rem;
+  font-size: 0.9375rem;
+  color: var(--slate);
+}
+
+.best {
+  margin: 0 0 2.25rem;
+  padding: 1.1rem 1.2rem 1.25rem;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+}
+
+.best h3 {
+  margin: 0 0 0.5rem;
+  font: 700 1.4rem/1.2 var(--display);
+}
+
+.best p {
+  margin: 0 0 1rem;
+  max-width: 42ch;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+  color: var(--counter);
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Shelves ----------------------------------------------------------------- */
+
+.shelf {
+  margin: 0 0 2rem;
+  padding: 0 0 1.25rem;
+  border-bottom: 3px solid var(--ink);
+}
+
+.shelf-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin: 0 0 1rem;
+}
+
+.shelf-head h3 {
+  margin: 0;
+  font: 700 1.3rem/1.2 var(--display);
+}
+
+.meta {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--slate);
+  white-space: nowrap;
+}
+
+.call {
+  margin-left: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.rows {
+  display: grid;
+  gap: 1.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.brand {
+  font-weight: 600;
+}
+
+.detail {
+  margin: 0.4rem 0 0.6rem;
+  font-size: 0.9375rem;
+  color: var(--slate);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.actions button {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: transparent;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.actions button:hover:not(:disabled) {
+  color: var(--counter);
+  background: var(--ink);
+}
+
+.actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Price tag: pointed end, punched hole ------------------------------------ */
+
+.tag {
+  --cut: 11px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 14px 4px calc(var(--cut) + 14px);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, var(--cut) 100%, 0 50%);
+  transform-origin: 9px 50%;
+}
+
+.tag::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--counter);
+}
+
+.tag-LIKELY_IN {
+  color: #fff;
+  background: var(--green);
+}
+
+.tag-REPORTED_IN {
+  color: #0e4a2e;
+  background: #cfe9da;
+}
+
+.tag-DISPUTED {
+  color: var(--ink);
+  background: var(--turmeric);
+}
+
+.tag-STALE {
+  color: var(--ink);
+  background: #dde3df;
+}
+
+.tag-UNKNOWN {
+  color: var(--ink);
+  background: repeating-linear-gradient(-45deg, #f7f9f8 0 5px, #d5ded9 5px 7px);
+}
+
+.tag-REPORTED_OUT {
+  color: #7a2a1e;
+  background: #f2d5cf;
+}
+
+.tag-LIKELY_OUT {
+  color: #fff;
+  background: var(--brick);
+}
+
+/*
+  One orchestrated moment: tags swing onto the shelf when results arrive, and
+  only the changed tag moves after a report.
+*/
+@keyframes settle {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px) rotate(-7deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(2px) rotate(1.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.results[data-motion="all"] .tag {
+  animation: settle 640ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+.results[data-motion="one"] .row-changed .tag {
+  animation: settle 520ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results .tag {
+    animation: none !important;
+  }
+}
+
+/* Chrome ------------------------------------------------------------------ */
+
+.foot {
+  margin: 3rem 0 0;
+  max-width: 44ch;
+  font-size: 0.9375rem;
+  color: var(--slate);
+}
+
+.foot p {
+  margin: 0 0 0.75rem;
+}
+
+.foot a {
+  color: var(--ink);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  z-index: 10;
+  max-width: min(34rem, calc(100% - 2.5rem));
+  padding: 0.75rem 1rem;
+  font-size: 0.9375rem;
+  color: var(--counter);
+  background: var(--ink);
+  border-radius: 4px;
+  transform: translate(-50%, 0);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

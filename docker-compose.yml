@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: shelfcheck-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: shelfcheck
+      POSTGRES_PASSWORD: shelfcheck
+      POSTGRES_DB: shelfcheck
+    ports:
+      - "5432:5432"
+    volumes:
+      - shelfcheck-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shelfcheck -d shelfcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  shelfcheck-pgdata:

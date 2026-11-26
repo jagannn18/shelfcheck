@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: shelfcheck
+          POSTGRES_PASSWORD: shelfcheck
+          POSTGRES_DB: shelfcheck
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U shelfcheck"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://shelfcheck:shelfcheck@localhost:5432/shelfcheck?schema=public
+      REPORTER_SALT: ci-salt-not-a-secret
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # 22.18 is the first release that runs TypeScript sources without a
+          # flag, which is how the test suite stays dependency-free.
+          node-version: "22.18"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Apply schema to the test database
+        run: npx prisma db push
+
+      - name: Seed sample data
+        run: npm run db:seed
+
+      - name: Build
+        run: npx next build
